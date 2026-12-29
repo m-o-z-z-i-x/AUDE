@@ -33,8 +33,8 @@ class EngineStats:
   isSpeech: bool = False
 
 class AudioEngine:
-  # the callbacks only move blocks between queues, the worker does the processing. the queue covers
-  # a late worker, but a late callback is a dropout
+  # the callbacks only move blocks between queues, two workers do the processing, one per stage of the pipeline.
+  # the queue covers a late worker, but a late callback is a dropout
   PRIME_BLOCKS = 3
   DRIFT_WATERMARK = 6
   DRIFT_BLOCKS = 100
@@ -63,11 +63,11 @@ class AudioEngine:
 
     self._inputStream = None
     self._outputStream = None
-    self._worker = None
+    self._workers = []
     self._isRunning = False
     self._inputQueue = queue.Queue(maxsize = 32)
+    self._cleanQueue = queue.Queue(maxsize = 32)
     self._outputQueue = queue.Queue(maxsize = 64)
-    self._strikes = deque(maxlen = self.BACKLOG_STRIKES)
     self._highestPeak = 0.0
 
     self._driftCount = 0
@@ -88,8 +88,15 @@ class AudioEngine:
 
     self._stats = EngineStats()
     self._isRunning = True
-    self._worker = threading.Thread(target = self._workerLoop, daemon = True)
-    self._worker.start()
+    self._workers = [
+      threading.Thread(target = self._workerLoop, args = stage, daemon = True) for stage in (
+        (self._inputQueue, self._clean, self._cleanQueue, self.pipeline.reduceCleanLoad),
+        (self._cleanQueue, self.pipeline.shape, self._outputQueue, self.pipeline.reduceShapeLoad)
+      )
+    ]
+
+    for worker in self._workers:
+      worker.start()
 
     try:
       self._inputStream = sd.InputStream(
@@ -131,14 +138,15 @@ class AudioEngine:
     self._inputStream = None
     self._outputStream = None
 
-    if self._worker:
-      self._worker.join(timeout = 2.0)
+    if self._workers:
+      for worker in self._workers:
+        worker.join(timeout = 2.0)
 
-      # the native state may be freed only after the thread has left it
-      if not self._worker.is_alive():
+      # the native state may be freed only after the threads have left it
+      if not any(worker.is_alive() for worker in self._workers):
         self.pipeline.close()
 
-      self._worker = None
+      self._workers = []
 
   def setMuted(self, isMuted):
     self._stats.isMuted = isMuted
@@ -153,8 +161,8 @@ class AudioEngine:
     return peak
 
   def getStats(self):
-    # own delay plus the blocks waiting on both sides and one block of the device
-    waiting = self._inputQueue.qsize() + self._outputQueue.qsize() + 1
+    # own delay plus the blocks waiting in the queues and one block of the device
+    waiting = self._inputQueue.qsize() + self._cleanQueue.qsize() + self._outputQueue.qsize() + 1
     self._stats.latencyMs = (self.pipeline.delaySamples + waiting * self._blockSize) * 1000.0 / self._sampleRate
     self._stats.load = self.pipeline.load
     self._stats.denoiser = self.pipeline.denoiserName
@@ -168,50 +176,54 @@ class AudioEngine:
     except queue.Full:
       pass
 
-  def _workerLoop(self):
+  def _clean(self, block):
+    self._highestPeak = max(self._highestPeak, float(np.max(np.abs(block))))
+
+    return self.pipeline.clean(block)
+
+  def _workerLoop(self, source, process, target, reduceLoad):
     releasePriority = self._raisePriority()
+    strikes = deque(maxlen = self.BACKLOG_STRIKES)
 
     try:
       while self._isRunning:
         try:
-          block = self._inputQueue.get(timeout = 0.2)
+          block = source.get(timeout = 0.2)
         except queue.Empty:
           continue
 
-        self._dropBacklog()
+        self._dropBacklog(source, strikes, reduceLoad)
 
         try:
-          processed = self.pipeline.process(block)
+          processed = process(block)
         except Exception as e:
           exception(e)
           processed = np.zeros(self._blockSize, dtype = np.float32)
 
-        self._highestPeak = max(self._highestPeak, float(np.max(np.abs(block))))
-
         try:
-          self._outputQueue.put_nowait(processed)
+          target.put_nowait(processed)
         except queue.Full:
           pass
     finally:
       releasePriority()
 
-  def _dropBacklog(self):
-    # old audio is useless in a call, so it is dropped. when that repeats, the cpu needs lighter processing
-    if self._inputQueue.qsize() < self.BACKLOG_LIMIT:
+  def _dropBacklog(self, source, strikes, reduceLoad):
+    # old audio is useless in a call, so it is dropped. when that repeats, this stage needs lighter processing
+    if source.qsize() < self.BACKLOG_LIMIT:
       return
 
     now = time.monotonic()
-    self._strikes.append(now)
+    strikes.append(now)
 
-    while self._inputQueue.qsize() > 1:
+    while source.qsize() > 1:
       try:
-        self._inputQueue.get_nowait()
+        source.get_nowait()
       except queue.Empty:
         break
 
-    if len(self._strikes) == self.BACKLOG_STRIKES and now - self._strikes[0] < self.STRIKE_SECONDS:
-      self._strikes.clear()
-      self.pipeline.reduceLoad()
+    if len(strikes) == self.BACKLOG_STRIKES and now - strikes[0] < self.STRIKE_SECONDS:
+      strikes.clear()
+      reduceLoad()
 
   @staticmethod
   def _raisePriority():
