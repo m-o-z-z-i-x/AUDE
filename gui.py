@@ -14,9 +14,9 @@ from PyQt5 import QtCore, QtGui, QtWidgets
 class Ui_mainWindow(object):
     def setupUi(self, mainWindow):
         mainWindow.setObjectName("mainWindow")
-        mainWindow.resize(380, 581)
-        mainWindow.setMinimumSize(QtCore.QSize(380, 581))
-        mainWindow.setMaximumSize(QtCore.QSize(380, 581))
+        mainWindow.resize(380, 603)
+        mainWindow.setMinimumSize(QtCore.QSize(380, 603))
+        mainWindow.setMaximumSize(QtCore.QSize(380, 603))
         font = QtGui.QFont()
         font.setFamily("Segoe UI")
         font.setPointSize(10)
@@ -51,6 +51,7 @@ class Ui_mainWindow(object):
 "#mainWidget #voiceActivity,\n"
 "#mainWidget #inputDeviceLabel,\n"
 "#mainWidget #outputDeviceHint,\n"
+"#mainWidget #autostartHint,\n"
 "#mainWidget #muteHotkeyHint,\n"
 "#mainWidget #virtualMicCaption {\n"
 "  color: #a0a0a0;\n"
@@ -156,6 +157,10 @@ class Ui_mainWindow(object):
 "  image: url(:/icons/icons/keyboard.png);\n"
 "}\n"
 "\n"
+"#autostartIcon {\n"
+"  image: url(:/icons/icons/autostart.png);\n"
+"}\n"
+"\n"
 "#languageIcon {\n"
 "  image: url(:/icons/icons/language.png);\n"
 "}\n"
@@ -183,12 +188,14 @@ class Ui_mainWindow(object):
 "\n"
 "#virtualMicCaption,\n"
 "#outputDeviceHint,\n"
+"#autostartHint,\n"
 "#muteHotkeyHint {\n"
 "  font-size: 12px;\n"
 "}\n"
 "\n"
 "#virtualMicName,\n"
 "#languageLabel,\n"
+"#autostartLabel,\n"
 "#outputDeviceLabel,\n"
 "#muteHotkeyLabel {\n"
 "  font-weight: 600;\n"
@@ -350,20 +357,25 @@ class Ui_mainWindow(object):
 "#compressorLine,\n"
 "#limiterLine,\n"
 "#languageLine,\n"
+"#autostartLine,\n"
 "#closeToTrayLine,\n"
 "#minimizeToTrayLine,\n"
 "#muteHotkeyLine {\n"
 "  background-color: #3a3a3a;\n"
 "}\n"
 "\n"
-"#languageSwitch {\n"
+"#languageSwitch,\n"
+"#autostartSwitch {\n"
 "  background-color: #212121;\n"
 "  border: 1px solid #3a3a3a;\n"
 "  border-radius: 6px;\n"
 "}\n"
 "\n"
 "#englishButton,\n"
-"#russianButton {\n"
+"#russianButton,\n"
+"#autostartOffButton,\n"
+"#autostartTrayButton,\n"
+"#autostartWindowButton {\n"
 "  background-color: transparent;\n"
 "  color: #a0a0a0;\n"
 "  border: none;\n"
@@ -372,12 +384,18 @@ class Ui_mainWindow(object):
 "}\n"
 "\n"
 "#englishButton:hover,\n"
-"#russianButton:hover {\n"
+"#russianButton:hover,\n"
+"#autostartOffButton:hover,\n"
+"#autostartTrayButton:hover,\n"
+"#autostartWindowButton:hover {\n"
 "  color: #dedede;\n"
 "}\n"
 "\n"
 "#englishButton:checked,\n"
-"#russianButton:checked {\n"
+"#russianButton:checked,\n"
+"#autostartOffButton:checked,\n"
+"#autostartTrayButton:checked,\n"
+"#autostartWindowButton:checked {\n"
 "  background-color: #e0a458;\n"
 "  color: #212121;\n"
 "  font-weight: 600;\n"
@@ -761,6 +779,73 @@ class Ui_mainWindow(object):
         self.languageLine.setMaximumSize(QtCore.QSize(16777215, 1))
         self.languageLine.setObjectName("languageLine")
         self.settingsCardLayout.addWidget(self.languageLine)
+        self.autostartLayout = QtWidgets.QHBoxLayout()
+        self.autostartLayout.setContentsMargins(0, 0, 0, 0)
+        self.autostartLayout.setSpacing(12)
+        self.autostartLayout.setObjectName("autostartLayout")
+        self.autostartIcon = QtWidgets.QLabel(self.settingsCard)
+        self.autostartIcon.setMinimumSize(QtCore.QSize(22, 44))
+        self.autostartIcon.setMaximumSize(QtCore.QSize(22, 44))
+        self.autostartIcon.setText("")
+        self.autostartIcon.setObjectName("autostartIcon")
+        self.autostartLayout.addWidget(self.autostartIcon)
+        self.autostartCaption = QtWidgets.QVBoxLayout()
+        self.autostartCaption.setContentsMargins(0, 0, 0, 0)
+        self.autostartCaption.setSpacing(0)
+        self.autostartCaption.setObjectName("autostartCaption")
+        spacerItem4 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
+        self.autostartCaption.addItem(spacerItem4)
+        self.autostartLabel = QtWidgets.QLabel(self.settingsCard)
+        self.autostartLabel.setObjectName("autostartLabel")
+        self.autostartCaption.addWidget(self.autostartLabel)
+        self.autostartHint = QtWidgets.QLabel(self.settingsCard)
+        self.autostartHint.setObjectName("autostartHint")
+        self.autostartCaption.addWidget(self.autostartHint)
+        spacerItem5 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
+        self.autostartCaption.addItem(spacerItem5)
+        self.autostartLayout.addLayout(self.autostartCaption)
+        self.autostartSwitch = QtWidgets.QFrame(self.settingsCard)
+        self.autostartSwitch.setMinimumSize(QtCore.QSize(150, 28))
+        self.autostartSwitch.setMaximumSize(QtCore.QSize(150, 28))
+        self.autostartSwitch.setObjectName("autostartSwitch")
+        self.autostartSwitchLayout = QtWidgets.QHBoxLayout(self.autostartSwitch)
+        self.autostartSwitchLayout.setContentsMargins(2, 2, 2, 2)
+        self.autostartSwitchLayout.setSpacing(2)
+        self.autostartSwitchLayout.setObjectName("autostartSwitchLayout")
+        self.autostartOffButton = QtWidgets.QPushButton(self.autostartSwitch)
+        self.autostartOffButton.setMinimumSize(QtCore.QSize(0, 24))
+        self.autostartOffButton.setMaximumSize(QtCore.QSize(16777215, 24))
+        self.autostartOffButton.setFocusPolicy(QtCore.Qt.NoFocus)
+        self.autostartOffButton.setCheckable(True)
+        self.autostartOffButton.setChecked(True)
+        self.autostartOffButton.setAutoExclusive(True)
+        self.autostartOffButton.setObjectName("autostartOffButton")
+        self.autostartSwitchLayout.addWidget(self.autostartOffButton)
+        self.autostartTrayButton = QtWidgets.QPushButton(self.autostartSwitch)
+        self.autostartTrayButton.setMinimumSize(QtCore.QSize(0, 24))
+        self.autostartTrayButton.setMaximumSize(QtCore.QSize(16777215, 24))
+        self.autostartTrayButton.setFocusPolicy(QtCore.Qt.NoFocus)
+        self.autostartTrayButton.setCheckable(True)
+        self.autostartTrayButton.setChecked(False)
+        self.autostartTrayButton.setAutoExclusive(True)
+        self.autostartTrayButton.setObjectName("autostartTrayButton")
+        self.autostartSwitchLayout.addWidget(self.autostartTrayButton)
+        self.autostartWindowButton = QtWidgets.QPushButton(self.autostartSwitch)
+        self.autostartWindowButton.setMinimumSize(QtCore.QSize(0, 24))
+        self.autostartWindowButton.setMaximumSize(QtCore.QSize(16777215, 24))
+        self.autostartWindowButton.setFocusPolicy(QtCore.Qt.NoFocus)
+        self.autostartWindowButton.setCheckable(True)
+        self.autostartWindowButton.setChecked(False)
+        self.autostartWindowButton.setAutoExclusive(True)
+        self.autostartWindowButton.setObjectName("autostartWindowButton")
+        self.autostartSwitchLayout.addWidget(self.autostartWindowButton)
+        self.autostartLayout.addWidget(self.autostartSwitch)
+        self.settingsCardLayout.addLayout(self.autostartLayout)
+        self.autostartLine = QtWidgets.QFrame(self.settingsCard)
+        self.autostartLine.setMinimumSize(QtCore.QSize(0, 1))
+        self.autostartLine.setMaximumSize(QtCore.QSize(16777215, 1))
+        self.autostartLine.setObjectName("autostartLine")
+        self.settingsCardLayout.addWidget(self.autostartLine)
         self.closeToTrayCheckbox = SwitchRow(self.settingsCard)
         self.closeToTrayCheckbox.setMinimumSize(QtCore.QSize(0, 40))
         self.closeToTrayCheckbox.setMaximumSize(QtCore.QSize(16777215, 40))
@@ -799,16 +884,16 @@ class Ui_mainWindow(object):
         self.outputDeviceCaption.setContentsMargins(0, 0, 0, 0)
         self.outputDeviceCaption.setSpacing(0)
         self.outputDeviceCaption.setObjectName("outputDeviceCaption")
-        spacerItem4 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
-        self.outputDeviceCaption.addItem(spacerItem4)
+        spacerItem6 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
+        self.outputDeviceCaption.addItem(spacerItem6)
         self.outputDeviceLabel = QtWidgets.QLabel(self.settingsCard)
         self.outputDeviceLabel.setObjectName("outputDeviceLabel")
         self.outputDeviceCaption.addWidget(self.outputDeviceLabel)
         self.outputDeviceHint = QtWidgets.QLabel(self.settingsCard)
         self.outputDeviceHint.setObjectName("outputDeviceHint")
         self.outputDeviceCaption.addWidget(self.outputDeviceHint)
-        spacerItem5 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
-        self.outputDeviceCaption.addItem(spacerItem5)
+        spacerItem7 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
+        self.outputDeviceCaption.addItem(spacerItem7)
         self.outputDeviceLayout.addLayout(self.outputDeviceCaption)
         self.outputDeviceCombo = QtWidgets.QComboBox(self.settingsCard)
         self.outputDeviceCombo.setMinimumSize(QtCore.QSize(150, 28))
@@ -837,16 +922,16 @@ class Ui_mainWindow(object):
         self.muteHotkeyCaption.setContentsMargins(0, 0, 0, 0)
         self.muteHotkeyCaption.setSpacing(0)
         self.muteHotkeyCaption.setObjectName("muteHotkeyCaption")
-        spacerItem6 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
-        self.muteHotkeyCaption.addItem(spacerItem6)
+        spacerItem8 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
+        self.muteHotkeyCaption.addItem(spacerItem8)
         self.muteHotkeyLabel = QtWidgets.QLabel(self.settingsCard)
         self.muteHotkeyLabel.setObjectName("muteHotkeyLabel")
         self.muteHotkeyCaption.addWidget(self.muteHotkeyLabel)
         self.muteHotkeyHint = QtWidgets.QLabel(self.settingsCard)
         self.muteHotkeyHint.setObjectName("muteHotkeyHint")
         self.muteHotkeyCaption.addWidget(self.muteHotkeyHint)
-        spacerItem7 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
-        self.muteHotkeyCaption.addItem(spacerItem7)
+        spacerItem9 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
+        self.muteHotkeyCaption.addItem(spacerItem9)
         self.muteHotkeyLayout.addLayout(self.muteHotkeyCaption)
         self.muteHotkeyButton = HotkeyButton(self.settingsCard)
         self.muteHotkeyButton.setMinimumSize(QtCore.QSize(150, 28))
@@ -858,8 +943,8 @@ class Ui_mainWindow(object):
         self.muteHotkeyLayout.addWidget(self.muteHotkeyButton)
         self.settingsCardLayout.addLayout(self.muteHotkeyLayout)
         self.settingsLayout.addWidget(self.settingsCard)
-        spacerItem8 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
-        self.settingsLayout.addItem(spacerItem8)
+        spacerItem10 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
+        self.settingsLayout.addItem(spacerItem10)
         self.pages.addWidget(self.settingsPage)
         self.aboutPage = QtWidgets.QWidget()
         self.aboutPage.setObjectName("aboutPage")
@@ -901,8 +986,8 @@ class Ui_mainWindow(object):
         self.programAuthor.setOpenExternalLinks(True)
         self.programAuthor.setObjectName("programAuthor")
         self.programNameLayout.addWidget(self.programAuthor)
-        spacerItem9 = QtWidgets.QSpacerItem(40, 20, QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Minimum)
-        self.programNameLayout.addItem(spacerItem9)
+        spacerItem11 = QtWidgets.QSpacerItem(40, 20, QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Minimum)
+        self.programNameLayout.addItem(spacerItem11)
         self.programTitleLayout.addLayout(self.programNameLayout)
         self.programDescription = QtWidgets.QLabel(self.aboutPage)
         self.programDescription.setWordWrap(True)
@@ -982,8 +1067,8 @@ class Ui_mainWindow(object):
         self.updateButton.setCheckable(True)
         self.updateButton.setObjectName("updateButton")
         self.aboutLayout.addWidget(self.updateButton)
-        spacerItem10 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
-        self.aboutLayout.addItem(spacerItem10)
+        spacerItem12 = QtWidgets.QSpacerItem(20, 0, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
+        self.aboutLayout.addItem(spacerItem12)
         self.pages.addWidget(self.aboutPage)
         self.mainLayout.addWidget(self.pages)
         self.windowLayout.addLayout(self.mainLayout)
@@ -1106,6 +1191,13 @@ class Ui_mainWindow(object):
         self.vadCheckbox.setText(_translate("mainWindow", "Auto Mute\n"
 "Lets sound through only while you speak"))
         self.languageLabel.setText(_translate("mainWindow", "Language"))
+        self.autostartLabel.setText(_translate("mainWindow", "Start with Windows"))
+        self.autostartHint.setText(_translate("mainWindow", "On air right away"))
+        self.autostartSwitch.setToolTip(_translate("mainWindow", "Starts by itself after you sign in and turns the microphone on.\n"
+"\"Tray\" keeps the window hidden, \"Window\" opens it"))
+        self.autostartOffButton.setText(_translate("mainWindow", "No"))
+        self.autostartTrayButton.setText(_translate("mainWindow", "Tray"))
+        self.autostartWindowButton.setText(_translate("mainWindow", "Window"))
         self.closeToTrayCheckbox.setToolTip(_translate("mainWindow", "The microphone keeps working while the window is hidden.\n"
 "To quit, right-click the tray icon and choose Quit"))
         self.closeToTrayCheckbox.setText(_translate("mainWindow", "Close to tray\n"
