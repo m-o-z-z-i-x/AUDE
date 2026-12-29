@@ -162,8 +162,9 @@ class AirRestorer:
     self._blocks = 0
     self._gain = 0.0
     self._level = 0.0
-    # off while the cpu has no time for it
+    # not computed while the cpu has no time for it. during a trial it is computed but not heard
     self.isAffordable = True
+    self.isAudible = True
 
   def process(self, audio, isVoiced, isEnabled = True):
     padded = np.concatenate([self._history, audio])
@@ -173,9 +174,8 @@ class AirRestorer:
     line = np.concatenate([self._delayed, audio])
     audio, self._delayed = line[:len(audio)], line[len(audio):]
 
-    if not self.isAffordable:
-      self._level = 0.0
-
+    # one more block after the switch, to fade out instead of a cut
+    if not self.isAffordable and self._level == 0.0:
       return audio
 
     restored = self._restored.process(self._extender.process(self._taps @ padded.take(self._index)))
@@ -196,6 +196,9 @@ class AirRestorer:
 
     belowDb = min(0.0, float(toDb(powers[2]) - toDb(self._powers[2])) + self.QUIET_DB)
     previous, self._level = self._level, self._gain * float(fromDb(self.EXPANSION * belowDb))
+
+    if not self.isAudible:
+      self._level = 0.0
 
     return audio + np.linspace(previous, self._level, len(audio)) * restored
 
