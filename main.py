@@ -673,7 +673,8 @@ class Controller(QtCore.QObject):
 
         ui.voiceActivity.setText(tr("speaking") if stats.isSpeech and not stats.isMuted else "")
         ui.voiceDelay.setText(tr("{value} ms", value = f"{stats.latencyMs:.0f}"))
-        ui.cpuLoad.setText(tr("{load} of one core", load = f"{stats.load:.0%}"))
+        # the sum of two threads, and past one core it would read like an error
+        ui.cpuLoad.setText(tr("{load} of two cores", load = f"{stats.load / 2:.0%}"))
         ui.denoiserName.setText(stats.denoiser)
       else:
         ui.voiceDelay.setText("—")
