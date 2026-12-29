@@ -12,6 +12,7 @@ RUSSIAN = {
   "On air": "В эфире",
   "Muted": "Звук выключен",
   "speaking": "вы говорите",
+  "Waiting for the microphone": "Жду микрофон",
   "Start": "Старт",
   "Stop": "Стоп",
   "Mute": "Выключить звук",
@@ -56,6 +57,12 @@ RUSSIAN = {
 
   # settings
   "Language": "Язык",
+  "Start with Windows": "Запуск с Windows",
+  "On air right away": "И сразу в эфире",
+  "No": "Нет",
+  "Tray": "Трей",
+  "Window": "Окно",
+  "Starts by itself after you sign in and turns the microphone on.\n\"Tray\" keeps the window hidden, \"Window\" opens it": "Запускается само после входа в Windows и включает микрофон.\n«Трей» оставляет окно скрытым, «Окно» открывает его",
   "Close to tray\nKeeps working, quit from its tray icon": "Закрывать в трей\nРабота идёт, выход через значок в трее",
   "Minimize to tray\nThe window leaves the taskbar as well": "Сворачивать в трей\nОкно исчезает и с панели задач",
   "The microphone keeps working while the window is hidden.\nTo quit, right-click the tray icon and choose Quit": "Микрофон работает и при скрытом окне.\nЧтобы выйти, нажмите правой кнопкой на значок в трее и выберите «Выход»",
@@ -107,6 +114,7 @@ RUSSIAN = {
   "\"{combo}\" is already taken by another program": "«{combo}» уже занято другой программой",
   "windows refused \"{combo}\" (error {error})": "Windows отклонила «{combo}» (ошибка {error})",
   "Realtime stop failed: {error}": "Не удалось остановить: {error}",
+  "Could not change the start with Windows: {error}": "Не удалось изменить запуск с Windows: {error}",
   "Virtual output not found": "Виртуальный микрофон не найден",
   "Downloading the noise suppression model...": "Загружается модель шумоподавления...",
   "Download complete. Press Start": "Загрузка завершена. Нажмите «Старт»",

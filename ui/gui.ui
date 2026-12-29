@@ -7,19 +7,19 @@
     <x>0</x>
     <y>0</y>
     <width>380</width>
-    <height>581</height>
+    <height>603</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
     <width>380</width>
-    <height>581</height>
+    <height>603</height>
    </size>
   </property>
   <property name="maximumSize">
    <size>
     <width>380</width>
-    <height>581</height>
+    <height>603</height>
    </size>
   </property>
   <property name="font">
@@ -59,6 +59,7 @@ QToolTip {
 #mainWidget #voiceActivity,
 #mainWidget #inputDeviceLabel,
 #mainWidget #outputDeviceHint,
+#mainWidget #autostartHint,
 #mainWidget #muteHotkeyHint,
 #mainWidget #virtualMicCaption {
   color: #a0a0a0;
@@ -164,6 +165,10 @@ QComboBox QAbstractItemView {
   image: url(:/icons/icons/keyboard.png);
 }
 
+#autostartIcon {
+  image: url(:/icons/icons/autostart.png);
+}
+
 #languageIcon {
   image: url(:/icons/icons/language.png);
 }
@@ -191,12 +196,14 @@ QComboBox QAbstractItemView::item:selected {
 
 #virtualMicCaption,
 #outputDeviceHint,
+#autostartHint,
 #muteHotkeyHint {
   font-size: 12px;
 }
 
 #virtualMicName,
 #languageLabel,
+#autostartLabel,
 #outputDeviceLabel,
 #muteHotkeyLabel {
   font-weight: 600;
@@ -358,20 +365,25 @@ QMenu::separator {
 #compressorLine,
 #limiterLine,
 #languageLine,
+#autostartLine,
 #closeToTrayLine,
 #minimizeToTrayLine,
 #muteHotkeyLine {
   background-color: #3a3a3a;
 }
 
-#languageSwitch {
+#languageSwitch,
+#autostartSwitch {
   background-color: #212121;
   border: 1px solid #3a3a3a;
   border-radius: 6px;
 }
 
 #englishButton,
-#russianButton {
+#russianButton,
+#autostartOffButton,
+#autostartTrayButton,
+#autostartWindowButton {
   background-color: transparent;
   color: #a0a0a0;
   border: none;
@@ -380,12 +392,18 @@ QMenu::separator {
 }
 
 #englishButton:hover,
-#russianButton:hover {
+#russianButton:hover,
+#autostartOffButton:hover,
+#autostartTrayButton:hover,
+#autostartWindowButton:hover {
   color: #dedede;
 }
 
 #englishButton:checked,
-#russianButton:checked {
+#russianButton:checked,
+#autostartOffButton:checked,
+#autostartTrayButton:checked,
+#autostartWindowButton:checked {
   background-color: #e0a458;
   color: #212121;
   font-weight: 600;
@@ -1136,6 +1154,177 @@ Lets sound through only while you speak</string></property>
              </item>
              <item>
               <widget class="QFrame" name="languageLine">
+               <property name="minimumSize">
+                <size>
+                 <width>0</width>
+                 <height>1</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>16777215</width>
+                 <height>1</height>
+                </size>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <layout class="QHBoxLayout" name="autostartLayout">
+               <property name="spacing"><number>12</number></property>
+               <property name="leftMargin"><number>0</number></property>
+               <property name="topMargin"><number>0</number></property>
+               <property name="rightMargin"><number>0</number></property>
+               <property name="bottomMargin"><number>0</number></property>
+               <item>
+                <widget class="QLabel" name="autostartIcon">
+                 <property name="minimumSize">
+                  <size>
+                   <width>22</width>
+                   <height>44</height>
+                  </size>
+                 </property>
+                 <property name="maximumSize">
+                  <size>
+                   <width>22</width>
+                   <height>44</height>
+                  </size>
+                 </property>
+                 <property name="text"><string notr="true"></string></property>
+                </widget>
+               </item>
+               <item>
+                <layout class="QVBoxLayout" name="autostartCaption">
+                 <property name="spacing"><number>0</number></property>
+                 <property name="leftMargin"><number>0</number></property>
+                 <property name="topMargin"><number>0</number></property>
+                 <property name="rightMargin"><number>0</number></property>
+                 <property name="bottomMargin"><number>0</number></property>
+                 <item>
+                  <spacer name="autostartTop">
+                   <property name="orientation"><enum>Qt::Vertical</enum></property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>20</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="autostartLabel">
+                   <property name="text"><string>Start with Windows</string></property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="autostartHint">
+                   <property name="text"><string>On air right away</string></property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="autostartBottom">
+                   <property name="orientation"><enum>Qt::Vertical</enum></property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>20</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                </layout>
+               </item>
+               <item>
+                <widget class="QFrame" name="autostartSwitch">
+                 <property name="minimumSize">
+                  <size>
+                   <width>150</width>
+                   <height>28</height>
+                  </size>
+                 </property>
+                 <property name="maximumSize">
+                  <size>
+                   <width>150</width>
+                   <height>28</height>
+                  </size>
+                 </property>
+                 <property name="toolTip"><string>Starts by itself after you sign in and turns the microphone on.
+"Tray" keeps the window hidden, "Window" opens it</string></property>
+                 <layout class="QHBoxLayout" name="autostartSwitchLayout">
+                  <property name="spacing"><number>2</number></property>
+                  <property name="leftMargin"><number>2</number></property>
+                  <property name="topMargin"><number>2</number></property>
+                  <property name="rightMargin"><number>2</number></property>
+                  <property name="bottomMargin"><number>2</number></property>
+                  <item>
+                   <widget class="QPushButton" name="autostartOffButton">
+                    <property name="minimumSize">
+                     <size>
+                      <width>0</width>
+                      <height>24</height>
+                     </size>
+                    </property>
+                    <property name="maximumSize">
+                     <size>
+                      <width>16777215</width>
+                      <height>24</height>
+                     </size>
+                    </property>
+                    <property name="focusPolicy"><enum>Qt::NoFocus</enum></property>
+                    <property name="text"><string>No</string></property>
+                    <property name="checkable"><bool>true</bool></property>
+                    <property name="checked"><bool>true</bool></property>
+                    <property name="autoExclusive"><bool>true</bool></property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="autostartTrayButton">
+                    <property name="minimumSize">
+                     <size>
+                      <width>0</width>
+                      <height>24</height>
+                     </size>
+                    </property>
+                    <property name="maximumSize">
+                     <size>
+                      <width>16777215</width>
+                      <height>24</height>
+                     </size>
+                    </property>
+                    <property name="focusPolicy"><enum>Qt::NoFocus</enum></property>
+                    <property name="text"><string>Tray</string></property>
+                    <property name="checkable"><bool>true</bool></property>
+                    <property name="checked"><bool>false</bool></property>
+                    <property name="autoExclusive"><bool>true</bool></property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="autostartWindowButton">
+                    <property name="minimumSize">
+                     <size>
+                      <width>0</width>
+                      <height>24</height>
+                     </size>
+                    </property>
+                    <property name="maximumSize">
+                     <size>
+                      <width>16777215</width>
+                      <height>24</height>
+                     </size>
+                    </property>
+                    <property name="focusPolicy"><enum>Qt::NoFocus</enum></property>
+                    <property name="text"><string>Window</string></property>
+                    <property name="checkable"><bool>true</bool></property>
+                    <property name="checked"><bool>false</bool></property>
+                    <property name="autoExclusive"><bool>true</bool></property>
+                   </widget>
+                  </item>
+                 </layout>
+                </widget>
+               </item>
+              </layout>
+             </item>
+             <item>
+              <widget class="QFrame" name="autostartLine">
                <property name="minimumSize">
                 <size>
                  <width>0</width>

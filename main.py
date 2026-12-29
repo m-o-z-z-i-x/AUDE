@@ -24,6 +24,7 @@ from PyQt5 import QtCore, QtGui, QtWidgets
 from gui import Ui_mainWindow
 from modules.audio_devices import AudioDeviceManager
 from modules.audio_engine import AudioEngine
+from modules.autostart import AUTOSTART_FLAG, isEnabled, programCommand, refreshPath, restartArguments, setEnabled
 from modules.denoisers import DpdfnetDenoiser, RnnoiseDenoiser
 from modules.driver_manager import VirtualAudioDriverManager
 from modules.global_hotkey import GlobalHotkey
@@ -73,17 +74,10 @@ sys.excepthook = reportError
 
 def requestAdminRestart():
   # run the same program again as administrator
-  program = Path(sys.argv[0]).resolve()
-  target = program
-  arguments = sys.argv[1:]
+  target, arguments = programCommand(restartArguments())
+  folder = str(Path(sys.argv[0]).resolve().parent)
 
-  # nuitka defines this name in a built program. from source python runs the script, without a console window
-  if "__compiled__" not in globals():
-    windowless = Path(sys.executable).with_name("pythonw.exe")
-    target = windowless if windowless.exists() else sys.executable
-    arguments = [str(program), *arguments]
-
-  return windll.shell32.ShellExecuteW(None, "runas", str(target), list2cmdline(arguments), str(program.parent), 1)
+  return windll.shell32.ShellExecuteW(None, "runas", target, list2cmdline(arguments), folder, 1)
 
 mainWindow.setWindowFlags(
   QtCore.Qt.Window | QtCore.Qt.WindowTitleHint | QtCore.Qt.WindowSystemMenuHint
@@ -97,7 +91,13 @@ ERROR_ALREADY_EXISTS = 183
 
 mutex = KERNEL32.CreateMutexW(None, True, MUTEX_NAME)
 
+# started by windows, so nobody waits for the window or can answer a dialog
+isAutostart = AUTOSTART_FLAG in sys.argv
+
 if not mutex or get_last_error() == ERROR_ALREADY_EXISTS:
+  if isAutostart:
+    sys.exit()
+
   setLanguage(loadSettings().language)
   message = tr("{name} is already running — look for its icon in the tray.", name = APP_NAME)
   QtWidgets.QMessageBox.critical(None, APP_NAME, message)
@@ -160,6 +160,9 @@ class Controller(QtCore.QObject):
   # for developers: offer a restart as administrator, remove the virtual microphone on exit
   OFFERS_ADMIN_RESTART = True
   REMOVES_DRIVER_ON_EXIT = False
+  # after signing in, windows may show the microphone later than it starts the program
+  DEVICE_RETRY_MS = 3000
+  DEVICE_ATTEMPTS = 40
 
   # there is one accent color, so on air is a full dot and muted is a ring. loadingDim blinks with active
   DOTS = {
@@ -215,6 +218,10 @@ class Controller(QtCore.QObject):
     self._newVersion = ""
     self._muteHotkey = None
     self._hotkeyHint = ""
+    self._attemptsLeft = 0
+    self._retryTimer = QtCore.QTimer()
+
+    self._retryTimer.timeout.connect(self._tryQuietStart)
 
     # at launch it only writes to the log page, without dialogs
     self._ensureDriverReady(interactive = False)
@@ -235,8 +242,11 @@ class Controller(QtCore.QObject):
     for checkbox in (ui.closeToTrayCheckbox, ui.minimizeToTrayCheckbox):
       checkbox.stateChanged.connect(self._onTraySettingsChanged)
 
-    for combo in (ui.inputDeviceCombo, ui.outputDeviceCombo):
-      combo.currentIndexChanged.connect(self._persistSettings)
+    # only a choice of the user is stored. a device that is not plugged in yet must not be forgotten
+    ui.inputDeviceCombo.activated.connect(lambda: self._onDeviceChosen("inputDevice", ui.inputDeviceCombo))
+    ui.outputDeviceCombo.activated.connect(lambda: self._onDeviceChosen("outputDevice", ui.outputDeviceCombo))
+
+    self._setupAutostart()
 
     self._setupMuteHotkey()
 
@@ -316,6 +326,69 @@ class Controller(QtCore.QObject):
     self._tray.showMessage(APP_NAME, tr("Still working in the tray. Right-click the icon to quit."))
 
   # -------------------------------------------------------------------------- #
+  def _setupAutostart(self):
+    for button, mode in (
+      (ui.autostartOffButton, "off"), (ui.autostartTrayButton, "tray"), (ui.autostartWindowButton, "window")
+    ):
+      button.clicked.connect(lambda _, mode = mode: self._switchAutostart(mode))
+
+    try:
+      refreshPath()
+    except OSError as e:
+      self._log("[!] " + tr("Could not change the start with Windows: {error}", error = e), isNews = True)
+
+    self._refreshAutostart()
+
+  def _switchAutostart(self, mode):
+    try:
+      setEnabled(mode != "off")
+    except OSError as e:
+      self._log("[ERROR] " + tr("Could not change the start with Windows: {error}", error = e))
+    else:
+      if mode != "off":
+        self._settings.autostartInTray = mode == "tray"
+        self._persistSettings()
+
+    self._refreshAutostart()
+
+  def _refreshAutostart(self):
+    # asked from windows every time, because the task manager can turn it off as well
+    button = ui.autostartTrayButton if self._settings.autostartInTray else ui.autostartWindowButton
+    (button if isEnabled() else ui.autostartOffButton).setChecked(True)
+
+  def startQuietly(self):
+    self._attemptsLeft = self.DEVICE_ATTEMPTS
+    self._retryTimer.start(self.DEVICE_RETRY_MS)
+    self._tryQuietStart()
+
+  def _tryQuietStart(self):
+    if self._attemptsLeft and not self._areDevicesReady():
+      self._attemptsLeft -= 1
+      self._deviceManager.refresh()
+      self._listDevices()
+
+      if not self._areDevicesReady():
+        self._refreshState()
+
+        return
+
+    # out of patience it goes on with "Auto", the choice of the user stays in the settings
+    self._retryTimer.stop()
+    self._startSession(isQuiet = True)
+    self._refreshState()
+    self._refreshVirtualMicrophone()
+
+  def _areDevicesReady(self):
+    for combo, storedName, findDefault in (
+      (ui.inputDeviceCombo, self._settings.inputDevice, self._deviceManager.getDefaultInput),
+      (ui.outputDeviceCombo, self._settings.outputDevice, self._deviceManager.findVirtualOutput)
+    ):
+      if combo.currentData() is None and (storedName or findDefault() is None):
+        return False
+
+    return True
+
+  # -------------------------------------------------------------------------- #
   def _populateSettings(self):
     for combo in (ui.inputDeviceCombo, ui.outputDeviceCombo):
       # the default delegate ignores the row height of the stylesheet
@@ -323,18 +396,23 @@ class Controller(QtCore.QObject):
 
     # the picker is narrower than the names it lists
     ui.outputDeviceCombo.view().setMinimumWidth(ui.pages.width())
-    ui.inputDeviceCombo.addItem("", None)
+    self._listDevices()
 
-    for device in self._deviceManager.listMicrophones():
-      ui.inputDeviceCombo.addItem(f"{device.name}  [{device.hostApiName}]", device.index)
+  def _listDevices(self):
+    for combo, caption, devices, storedName in (
+      (
+        ui.inputDeviceCombo, "Auto (your default microphone)",
+        self._deviceManager.listMicrophones(), self._settings.inputDevice
+      ),
+      (ui.outputDeviceCombo, "Auto", self._deviceManager.listOutputs(), self._settings.outputDevice)
+    ):
+      combo.clear()
+      combo.addItem(tr(caption), None)
 
-    ui.outputDeviceCombo.addItem("", None)
+      for device in devices:
+        combo.addItem(f"{device.name}  [{device.hostApiName}]", device.index)
 
-    for device in self._deviceManager.listOutputs():
-      ui.outputDeviceCombo.addItem(f"{device.name}  [{device.hostApiName}]", device.index)
-
-    self._preselectDevice(ui.inputDeviceCombo, self._settings.inputDevice)
-    self._preselectDevice(ui.outputDeviceCombo, self._settings.outputDevice)
+      self._preselectDevice(combo, storedName)
 
   def _effectCheckboxes(self):
     return [
@@ -350,14 +428,12 @@ class Controller(QtCore.QObject):
     ui.limiterCheckbox.setChecked(self._settings.limiterEnabled)
     ui.vadCheckbox.setChecked(self._settings.vadEnabled)
 
-  @staticmethod
-  def _chosenDevice(combo):
+  def _onDeviceChosen(self, setting, combo):
     # the first entry is "Auto", it is stored as an empty name
-    return combo.currentText() if combo.currentIndex() > 0 else ""
+    setattr(self._settings, setting, combo.currentText() if combo.currentIndex() > 0 else "")
+    self._persistSettings()
 
   def _persistSettings(self, *_):
-    self._settings.inputDevice = self._chosenDevice(ui.inputDeviceCombo)
-    self._settings.outputDevice = self._chosenDevice(ui.outputDeviceCombo)
     self._settings.loCutEnabled = ui.loCutCheckbox.isChecked()
     self._settings.noiseGateEnabled = ui.noiseGateCheckbox.isChecked()
     self._settings.enhancerEnabled = ui.enhancerCheckbox.isChecked()
@@ -452,6 +528,8 @@ class Controller(QtCore.QObject):
 
     if page is ui.logPage:
       ui.logButton.setNews(False)
+    elif page is ui.settingsPage:
+      self._refreshAutostart()
     elif page is ui.aboutPage:
       self._updateMemoryUsage()
 
@@ -488,6 +566,12 @@ class Controller(QtCore.QObject):
     self._setDot(ui.stateDot, state)
     ui.stateName.setText(stateName)
     ui.voiceActivity.setText("")
+
+    if self._retryTimer.isActive():
+      stateName = tr("Waiting for the microphone")
+      self._setDot(ui.stateDot, "loadingDim")
+      ui.stateName.setText(stateName)
+
     self._tray.setState(state, stateName)
     self._tray.show()
 
@@ -714,16 +798,20 @@ class Controller(QtCore.QObject):
     if app.activeModalWidget() or not ui.startStopButton.isEnabled():
       return
 
+    # a press of Start does not wait any longer
+    self._retryTimer.stop()
+
     # undo the flip of the click, a dialog may stay open for a while
     self._refreshState()
     (self._stopSession if self._engine else self._startSession)()
     self._refreshState()
     self._refreshVirtualMicrophone()
 
-  def _startSession(self):
+  def _startSession(self, isQuiet = False):
+    # a quiet start has nobody to answer a dialog, so it only writes to the log. an error there shows a tray message
     try:
       # asked once per launch, a refusal is an answer
-      if findModel() is None and not self._isDownloadDeclined:
+      if not isQuiet and findModel() is None and not self._isDownloadDeclined:
         action = self._offerModelDownload()
 
         if action != "skip":
@@ -735,6 +823,10 @@ class Controller(QtCore.QObject):
       ui.logPanel.clear()
       self._log("[!] " + tr("START — {time}", time = startTime.strftime(self.TIME_FORMAT)))
 
+      if isQuiet and findModel() is None:
+        message = tr("{model} did not load: using {spare}", model = DpdfnetDenoiser.NAME, spare = RnnoiseDenoiser.NAME)
+        self._log(f"[!] {message}", isNews = True)
+
       # a device picked by hand wins over "Auto"
       inputDevice = ui.inputDeviceCombo.currentData()
 
@@ -743,7 +835,11 @@ class Controller(QtCore.QObject):
 
       if inputDevice is None:
         message = tr("No microphone detected. Please connect a microphone and try again.")
-        QtWidgets.QMessageBox.warning(mainWindow, tr("No microphone found"), message)
+
+        if isQuiet:
+          self._log(f"[ERROR] {message}")
+        else:
+          QtWidgets.QMessageBox.warning(mainWindow, tr("No microphone found"), message)
 
         return
 
@@ -753,13 +849,17 @@ class Controller(QtCore.QObject):
 
       # a device picked by hand needs no driver, so the program works where none can be installed
       if outputDevice is None:
-        if not self._ensureDriverReady():
+        if not self._ensureDriverReady(interactive = not isQuiet) and not isQuiet:
           return
 
         outputDevice = self._deviceManager.findVirtualOutput(inputHostApi)
 
       if outputDevice is None:
         self._log("[ERROR] " + tr("Virtual output not found"))
+
+        if isQuiet:
+          return
+
         message = tr("Install VB-CABLE instead, or pick another voice output in Settings to just hear yourself.")
         QtWidgets.QMessageBox.warning(mainWindow, tr("No virtual output found"), message)
 
@@ -816,6 +916,7 @@ class Controller(QtCore.QObject):
   def cleanup(self):
     try:
       self._statusTimer.stop()
+      self._retryTimer.stop()
 
       # otherwise a dead icon stays in the tray until the pointer passes over it
       self._tray.hide()
@@ -844,10 +945,15 @@ DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 windowHandle = int(mainWindow.winId())
 windll.dwmapi.DwmSetWindowAttribute(windowHandle, DWMWA_USE_IMMERSIVE_DARK_MODE, byref(c_int(1)), 4)
 
-centerWindow(mainWindow)
-mainWindow.show()
+# a window hidden without a tray icon could never be opened
+if not (isAutostart and loadSettings().autostartInTray and TrayIcon.isSystemTrayAvailable()):
+  centerWindow(mainWindow)
+  mainWindow.show()
 
 controller = Controller()
+
+if isAutostart:
+  controller.startQuietly()
 
 exitCode = app.exec_()
 controller.cleanup()
