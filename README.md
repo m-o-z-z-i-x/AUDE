@@ -70,11 +70,11 @@ A fully synthetic demo — offline TTS speech mixed with heavy noise and pushed 
 
 ## 🚀 Key Features
 
-- **🔇 Neural Denoising** - DPDFNet-2 cleans the voice at the full 48 kHz, on one CPU core. RNNoise takes over when the model is not installed or the machine cannot keep up, and steps back when it can; the About page shows which of the two is working
+- **🔇 Neural Denoising** - DPDFNet-2 cleans the voice at the full 48 kHz, on the CPU alone. RNNoise takes over when the model is not installed or the machine cannot keep up, and steps back when it can; the About page shows which of the two is working
 - **🩹 Voice Repair** - A denoiser takes a part of the voice along with the noise. Together with DPDFNet, DEVOID gives word ends and dulled highs back, and rebuilds the highs a loud noise has covered from what it learned about your voice in quiet
 - **🎚️ Voice Enhancement** - High-pass filter, automatic level that keeps every word equally loud, an equalizer that learns your microphone, highs above 8 kHz rebuilt by a small neural network when the microphone lacks them, de-esser, three-band compressor and look-ahead limiter
 - **🗣️ Voice Gating** - Fades the output out when you are not speaking. It opens 10 ms ahead of the sound, so the first consonant survives
-- **💻 CPU-Only & Offline** - No GPU, no CUDA, no PyTorch. The internet is needed only to download the model once and to check for updates when you ask. About 65% of one core on a Ryzen 5 2600; when the machine is busy, the restored highs step aside first and return when it calms down
+- **💻 CPU-Only & Offline** - No GPU, no CUDA, no PyTorch. The internet is needed only to download the model once and to check for updates when you ask. About 65% of one core on a Ryzen 5 2600, split between two so the voice stays on time next to a game. Whatever still does not fit steps aside and returns only after a silent trial
 - **📊 Spectrum Visualization** - Real-time frequency spectrum of the signal that actually leaves the app, taken after the gate
 - **🖥️ User-friendly GUI** - Pick your microphone, press Start. One look tells whether you are on air or muted, how loud the microphone is and whether it is overloaded
 
