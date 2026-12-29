@@ -93,7 +93,7 @@ RUSSIAN = {
   "Could not check, try again": "Не удалось проверить, повторить",
   "Asks the DEVOID repository on GitHub for the latest version. Needs the internet": "Узнаёт последнюю версию в репозитории DEVOID на GitHub. Нужен интернет",
   "Author: {name}": "Автор: {name}",
-  "{load} of one core": "{load} одного ядра",
+  "{load} of two cores": "{load} двух ядер",
   "{value} ms": "{value} мс",
   "{value} MB": "{value} МБ",
 
