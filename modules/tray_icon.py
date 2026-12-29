@@ -7,6 +7,7 @@ from PyQt5 import QtCore, QtGui, QtWidgets
 
 from modules.language import tr
 from modules.metadata import APP_NAME
+from modules.window_placement import centerWindow
 # ---------------------------------------------------------------------------- #
 
 # LOGIC ---------------------------------------------------------------------- #
@@ -49,6 +50,10 @@ class TrayIcon(QtWidgets.QSystemTrayIcon):
     self.muteAction.setEnabled(isRunning)
 
   def _showWindow(self):
+    # an open window stays where the user has put it
+    if not self._window.isVisible():
+      centerWindow(self._window)
+
     self._window.showNormal()
     self._window.raise_()
     self._window.activateWindow()

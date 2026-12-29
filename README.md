@@ -97,7 +97,7 @@ the microphone in your call/streaming app to use the processed signal
   - **Compressor** — keeps your voice at a steady, comfortable volume, word by word (includes auto-gain, up to +36 dB for very quiet microphones)
   - **Limiter** — stops sudden loud peaks from distorting
   - **Auto Mute** — passes sound only while you are speaking
-- **Tray** - Closing or minimizing the window hides it in the tray while DEVOID keeps working. The icon shows whether you are on air; right-click it to mute, stop or quit
+- **Tray** - Closing or minimizing the window hides it in the tray while DEVOID keeps working. The icon shows whether you are on air; right-click it to mute, stop or quit. The window always opens in the center of the screen
 - **Settings** - Switch the language between English and Russian, turn either tray option off, or change the **Voice output**. "Auto" finds the virtual microphone (and offers to install it if it is missing); headphones or speakers only play the result to you — prefer headphones, or your speakers will feed straight back into the mic. **Mute shortcut** takes the keys you press: `Ctrl`, `Alt`, `Shift` or `Win` with a letter, a digit or F1–F24; `Esc` keeps the old ones, `Delete` turns the shortcut off
 - **Log** - What happened during the session. There is no log file, everything is shown here. It opens by itself when something fails, and a dot on its button means there is something new to read
 - **About** - The version, the active denoiser, the voice delay, the processor load, the memory in use. **Check for updates** compares your version with the latest one in this repository, and needs the internet at that moment
