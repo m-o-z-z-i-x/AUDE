@@ -31,6 +31,8 @@ class UserSettings:
   muteHotkey: str = "ctrl+alt+m"
   closeToTray: bool = True
   minimizeToTray: bool = True
+  # whether windows starts the program is kept by windows itself, here is only how it opens
+  autostartInTray: bool = True
   # the hint about the tray is shown only once
   trayHintShown: bool = False
 

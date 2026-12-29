@@ -37,6 +37,12 @@ class AudioDevice:
   hostApiName: str
 
 class AudioDeviceManager:
+  @staticmethod
+  def refresh():
+    # portaudio lists the devices once, at its start. never call this with a stream open
+    sd._terminate()
+    sd._initialize()
+
   def getHostApiName(self, hostApiIndex):
     try:
       return str(sd.query_hostapis(hostApiIndex)["name"])
