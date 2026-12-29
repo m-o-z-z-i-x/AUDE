@@ -74,7 +74,7 @@ A fully synthetic demo — offline TTS speech mixed with heavy noise and pushed 
 - **🩹 Voice Repair** - A denoiser takes a part of the voice along with the noise. Together with DPDFNet, DEVOID gives word ends and dulled highs back, and rebuilds the highs a loud noise has covered from what it learned about your voice in quiet
 - **🎚️ Voice Enhancement** - High-pass filter, automatic level that keeps every word equally loud, an equalizer that learns your microphone, highs above 8 kHz rebuilt by a small neural network when the microphone lacks them, de-esser, three-band compressor and look-ahead limiter
 - **🗣️ Voice Gating** - Fades the output out when you are not speaking. It opens 10 ms ahead of the sound, so the first consonant survives
-- **💻 CPU-Only & Offline** - No GPU, no CUDA, no PyTorch. The internet is needed only to download the model once and to check for updates when you ask. About 65% of one core on a Ryzen 5 2600, split between two so the voice stays on time next to a game. Whatever still does not fit steps aside and returns only after a silent trial
+- **💻 CPU-Only & Offline** - No GPU, no CUDA, no PyTorch. The internet is needed only to download the model once and to check for updates when you ask. The work is split between two processor cores, so the voice stays on time next to a game, and takes about a third of both on a Ryzen 5 2600. When even that is not enough, the restored highs or DPDFNet step aside and return only after a silent trial
 - **📊 Spectrum Visualization** - Real-time frequency spectrum of the signal that actually leaves the app, taken after the gate
 - **🖥️ User-friendly GUI** - Pick your microphone, press Start. One look tells whether you are on air or muted, how loud the microphone is and whether it is overloaded
 
@@ -100,7 +100,7 @@ the microphone in your call/streaming app to use the processed signal
 - **Tray** - Closing or minimizing the window hides it in the tray while DEVOID keeps working. The icon shows whether you are on air; right-click it to mute, stop or quit. The window always opens in the center of the screen
 - **Settings** - Switch the language between English and Russian, choose **Start with Windows** (DEVOID starts after you sign in and turns the microphone on by itself, hidden in the tray or with its window open), turn either tray option off, or change the **Voice output**. "Auto" finds the virtual microphone (and offers to install it if it is missing); headphones or speakers only play the result to you — prefer headphones, or your speakers will feed straight back into the mic. **Mute shortcut** takes the keys you press: `Ctrl`, `Alt`, `Shift` or `Win` with a letter, a digit or F1–F24; `Esc` keeps the old ones, `Delete` turns the shortcut off
 - **Log** - What happened during the session. There is no log file, everything is shown here. It opens by itself when something fails, and a dot on its button means there is something new to read
-- **About** - The version, the active denoiser, the voice delay, the processor load, the memory in use. **Check for updates** compares your version with the latest one in this repository, and needs the internet at that moment
+- **About** - The version, the active denoiser, the voice delay, the load of the two processor cores, the memory in use. **Check for updates** compares your version with the latest one in this repository, and needs the internet at that moment
 
 On "Auto" DEVOID takes a device that looks virtual (the bundled driver, VB-CABLE, …),
 preferring one on the same host API as your microphone. If you have several, pick yours under
@@ -228,6 +228,8 @@ The first build downloads a compiler and takes a while
 - [x] **Device Selection UI** - Pick the microphone and the output device from the GUI
 - [x] **Settings Persistence** - Effect switches and device choice survive a restart
 - [x] **Two Languages** - English and Russian, switched on the fly
+- [x] **Two Processor Cores** - Noise removal on one, the rest of the voice processing on the other
+- [x] **Start with Windows** - On air right after you sign in, in the tray or with the window open
 - [x] **Tray** - Works with the window hidden, and the icon shows whether you are on air
 - [x] **Global Mute Shortcut** - Ctrl+Alt+M or keys of your choice, from anywhere in Windows
 - [x] **Runs Unelevated** - Administrator rights are asked for only to install the virtual microphone
