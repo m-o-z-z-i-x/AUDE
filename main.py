@@ -35,6 +35,7 @@ from modules.settings import loadSettings, saveSettings
 from modules.tray_icon import TrayIcon
 from modules.updates import findUpdate
 from modules.voice_pipeline import VoicePipeline
+from modules.window_placement import centerWindow
 # ---------------------------------------------------------------------------- #
 
 # WINDOW --------------------------------------------------------------------- #
@@ -843,6 +844,7 @@ DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 windowHandle = int(mainWindow.winId())
 windll.dwmapi.DwmSetWindowAttribute(windowHandle, DWMWA_USE_IMMERSIVE_DARK_MODE, byref(c_int(1)), 4)
 
+centerWindow(mainWindow)
 mainWindow.show()
 
 controller = Controller()
